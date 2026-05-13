@@ -52,7 +52,7 @@ pip install -e . --no-deps
 ```bash
 python -m embodied_eval \
     --model roboannotatorx \
-    --model_args model_name_or_path=/path/to/roboannotatorx,model_base=/path/to/vicuna-13b-v1.5 \
+    --model_args model_name_or_path=/path/to/roboannotatorx,model_base=/path/to/vicuna-13b-v1.5,image_processor=openai/clip-vit-large-patch14-336 \
     --custom_video_path /path/to/demo.mp4 \
     --custom_prompt "What actions does the robot perform in temporal order?" \
     --custom_generation_kwargs max_new_tokens=512,temperature=0 \
@@ -64,7 +64,7 @@ If `--custom_prompt` is omitted, the runner uses a default robot-demonstration a
 ```bash
 python -m embodied_eval \
     --model roboannotatorx \
-    --model_args model_name_or_path=/path/to/roboannotatorx,model_base=/path/to/vicuna-13b-v1.5 \
+    --model_args model_name_or_path=/path/to/roboannotatorx,model_base=/path/to/vicuna-13b-v1.5,image_processor=openai/clip-vit-large-patch14-336 \
     --custom_video_path /path/to/demo.mp4 \
     --custom_prompts_file ./prompts.txt \
     --output_path ./logs/custom_video

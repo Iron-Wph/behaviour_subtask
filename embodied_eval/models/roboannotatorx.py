@@ -1,6 +1,7 @@
 import torch
 import numpy as np
 
+from contextlib import contextmanager
 from tqdm import tqdm
 from PIL import Image
 
@@ -35,6 +36,30 @@ from embodied_eval.models import BaseAPIModel
 from embodied_eval.utils import Collator
 
 
+@contextmanager
+def patched_roboannotator_config(model_path, config_overrides):
+    if not config_overrides:
+        yield
+        return
+
+    import roboannotatorx.model.builder as roboannotator_builder
+
+    original_from_pretrained = roboannotator_builder.AutoConfig.from_pretrained
+
+    def from_pretrained_with_overrides(path_or_repo_id, *args, **kwargs):
+        config = original_from_pretrained(path_or_repo_id, *args, **kwargs)
+        if str(path_or_repo_id) == str(model_path):
+            for key, value in config_overrides.items():
+                setattr(config, key, value)
+        return config
+
+    roboannotator_builder.AutoConfig.from_pretrained = from_pretrained_with_overrides
+    try:
+        yield
+    finally:
+        roboannotator_builder.AutoConfig.from_pretrained = original_from_pretrained
+
+
 @register_model("roboannotatorx")
 class RoboAnnotatorX(BaseAPIModel):
     """
@@ -57,6 +82,8 @@ class RoboAnnotatorX(BaseAPIModel):
             system_prompt: Optional[str] = None,
             model_name: Optional[str] = None,
             model_base: Optional[str] = None,
+            vision_tower: Optional[str] = None,
+            image_processor: Optional[str] = None,
             interval: int = 32,
             mm_use_im_start_end: bool = False,
             conv_mode: Optional[str] = "llava_v1",
@@ -77,11 +104,20 @@ class RoboAnnotatorX(BaseAPIModel):
         eval_logger.info(f"Loading RoboAnnotatorX model from {model_name_or_path}")
         model_name = "RoboAnnotatorX"
         eval_logger.info(f"Model name is {model_name}")
-        self._tokenizer, self._model, self._image_processor, self._max_length = load_roboannotator(
-            model_path = model_name_or_path,
-            model_base = model_base,
-            device_map=self.device_map,
-        )
+
+        config_overrides = {}
+        if vision_tower:
+            config_overrides["mm_vision_tower"] = vision_tower
+            config_overrides["vision_tower"] = vision_tower
+        if image_processor:
+            config_overrides["image_processor"] = image_processor
+
+        with patched_roboannotator_config(model_name_or_path, config_overrides):
+            self._tokenizer, self._model, self._image_processor, self._max_length = load_roboannotator(
+                model_path = model_name_or_path,
+                model_base = model_base,
+                device_map=self.device_map,
+            )
         self.model.eval()
 
         # Store configuration
