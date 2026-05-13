@@ -4,6 +4,7 @@ import sys
 
 from loguru import logger as eval_logger
 
+from embodied_eval.custom_video import run_custom_video_inference
 from embodied_eval.evaluators import build_evaluator
 
 def parse_args():
@@ -28,6 +29,32 @@ def parse_args():
     parser.add_argument(
         "--tasks",
         default=None,
+    )
+    parser.add_argument(
+        "--custom_video_path",
+        "--custom_video",
+        dest="custom_video_path",
+        default=None,
+        type=str,
+        help="Run inference on a custom local .mp4 video instead of a benchmark task.",
+    )
+    parser.add_argument(
+        "--custom_prompt",
+        default=None,
+        type=str,
+        help="Prompt/question to run against --custom_video_path. If omitted, a default robot-demonstration annotation prompt is used.",
+    )
+    parser.add_argument(
+        "--custom_prompts_file",
+        default=None,
+        type=str,
+        help="Optional prompt file for --custom_video_path. Supports .txt lines, .json, or .jsonl with prompt/question/instruction fields.",
+    )
+    parser.add_argument(
+        "--custom_generation_kwargs",
+        default="",
+        type=str,
+        help="Optional generation kwargs for custom video inference, e.g. max_new_tokens=512,temperature=0.",
     )
     parser.add_argument(
         "--env",
@@ -83,6 +110,15 @@ def cli_evaluate(args):
     eval_logger.add(sys.stdout, colorize=True, level=args.verbosity)
     eval_logger.info(f"Verbosity set to {args.verbosity}")
     os.environ["VERBOSITY"] = args.verbosity
+
+    custom_video_requested = bool(
+        args.custom_video_path or args.custom_prompt or args.custom_prompts_file
+    )
+    if custom_video_requested:
+        if not args.custom_video_path:
+            raise ValueError("--custom_video_path is required when using custom video prompts.")
+        run_custom_video_inference(args)
+        return
 
     # initialize Evaluator
     evaluator = build_evaluator(args)

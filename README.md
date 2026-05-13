@@ -33,3 +33,28 @@ pip install -r requirements.txt
 | A-EQA                  | Explore-EQA | [Explore until Confident: Efficient Exploration for Embodied Question Answering](https://arxiv.org/pdf/2403.15941)                   |
 | EQA (plannig + action) | Embodied-Bench | [EMBODIEDBENCH: Comprehensive Benchmarking Multi-modal Large Language Models for Vision-Driven Embodied Agents](https://arxiv.org/pdf/2502.09560) |
 
+## Custom MP4 video inference
+
+Use `--custom_video_path` to run result generation on a local `.mp4` file that is not part of a benchmark dataset. This mode skips benchmark loading and metric evaluation because custom videos do not include ground-truth answers.
+
+```bash
+python -m embodied_eval \
+    --model roboannotatorx \
+    --model_args model_name_or_path=/path/to/roboannotatorx \
+    --custom_video_path /path/to/demo.mp4 \
+    --custom_prompt "What actions does the robot perform in temporal order?" \
+    --custom_generation_kwargs max_new_tokens=512,temperature=0 \
+    --output_path ./logs/custom_video
+```
+
+If `--custom_prompt` is omitted, the runner uses a default robot-demonstration annotation prompt. For multiple prompts, pass a `.txt`, `.json`, or `.jsonl` file:
+
+```bash
+python -m embodied_eval \
+    --model roboannotatorx \
+    --model_args model_name_or_path=/path/to/roboannotatorx \
+    --custom_video_path /path/to/demo.mp4 \
+    --custom_prompts_file ./prompts.txt \
+    --output_path ./logs/custom_video
+```
+
