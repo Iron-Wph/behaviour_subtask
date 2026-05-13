@@ -12,10 +12,23 @@ from typing import List, Optional, Union
 from loguru import logger as eval_logger
 
 
-from roboannotatorx.mm_utils import tokenizer_image_token, KeywordsStoppingCriteria, process_images
-from roboannotatorx.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN
-from roboannotatorx.conversation import conv_templates, SeparatorStyle
-from roboannotatorx.model.builder import load_roboannotator
+try:
+    from roboannotatorx.mm_utils import tokenizer_image_token, KeywordsStoppingCriteria, process_images
+    from roboannotatorx.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN
+    from roboannotatorx.conversation import conv_templates, SeparatorStyle
+    from roboannotatorx.model.builder import load_roboannotator
+except ModuleNotFoundError as exc:
+    if exc.name == "roboannotatorx":
+        raise ModuleNotFoundError(
+            "The RoboAnnotatorX model backend requires the separate "
+            "`roboannotatorx` package. Install it with:\n"
+            "  git clone https://github.com/LongXinKou/RoboannotatorX.git\n"
+            "  cd RoboannotatorX\n"
+            "  pip install -e . --no-deps\n"
+            "See embodied_eval/models/README.md for the full RoboAnnotatorX setup, "
+            "including the compatible llava package."
+        ) from exc
+    raise
 
 from embodied_eval.common.registry import register_model
 from embodied_eval.models import BaseAPIModel
@@ -43,6 +56,7 @@ class RoboAnnotatorX(BaseAPIModel):
             use_cache: Optional[bool] = True,
             system_prompt: Optional[str] = None,
             model_name: Optional[str] = None,
+            model_base: Optional[str] = None,
             interval: int = 32,
             mm_use_im_start_end: bool = False,
             conv_mode: Optional[str] = "llava_v1",
@@ -64,9 +78,9 @@ class RoboAnnotatorX(BaseAPIModel):
         model_name = "RoboAnnotatorX"
         eval_logger.info(f"Model name is {model_name}")
         self._tokenizer, self._model, self._image_processor, self._max_length = load_roboannotator(
-            model_path = model_name_or_path, 
-            model_base = None, 
-            device_map=self.device_map, 
+            model_path = model_name_or_path,
+            model_base = model_base,
+            device_map=self.device_map,
         )
         self.model.eval()
 
